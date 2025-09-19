@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes Cadastrados - Site Cesta</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+        .clients-container {
+            display: grid;
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        .client-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e1e5e9;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .client-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .client-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #4CAF50;
+        }
+        
+        .client-name {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+        }
+        
+        .client-id {
+            background: #4CAF50;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+        
+        .client-content {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 25px;
+            align-items: start;
+        }
+        
+        .client-info {
+            display: grid;
+            gap: 8px;
+        }
+        
+        .client-info p {
+            margin: 0;
+            color: #555;
+            font-size: 0.95em;
+        }
+        
+        .client-info strong {
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .client-qr {
+            text-align: center;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .client-qr canvas {
+            border-radius: 6px;
+        }
+        
+        .client-actions {
+            margin-top: 20px;
+            text-align: center;
+            padding-top: 15px;
+            border-top: 1px solid #e1e5e9;
+        }
+        
+        .btn-delete {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            color: white;
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-delete:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(244, 67, 54, 0.3);
+        }
+        
+        .no-clients {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        
+        .no-clients h2 {
+            color: #999;
+            margin-bottom: 15px;
+        }
+        
+        .search-container {
+            margin-bottom: 30px;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 1em;
+            background: #f8f9fa;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #4CAF50;
+            background: white;
+        }
+        
+        .stats-container {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .stats-container h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.2em;
+        }
+        
+        .stats-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 0;
+        }
+        
+        @media (max-width: 768px) {
+            .client-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .client-header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <img src="2.jpg" alt="Logo Site Cesta" class="logo">
+            <h1>Clientes Cadastrados</h1>
+        </header>
+
+        <main>
+            <div class="stats-container">
+                <h3>Total de Clientes</h3>
+                <p class="stats-number" id="totalClients">0</p>
+            </div>
+            
+            <div class="search-container">
+                <input type="text" id="searchInput" class="search-input" placeholder="Buscar cliente por nome, email ou CPF...">
+            </div>
+            
+            <div id="clientsContainer" class="clients-container">
+                <!-- Clientes serão carregados aqui -->
+            </div>
+            
+            <div id="noClients" class="no-clients" style="display: none;">
+                <h2>Nenhum cliente cadastrado</h2>
+                <p>Ainda não há clientes cadastrados no sistema.</p>
+                <a href="index.html" class="btn-view">Cadastrar Primeiro Cliente</a>
+            </div>
+        </main>
+
+        <footer>
+            <a href="index.html" class="btn-view">Novo Cadastro</a>
+            <button id="clearAll" class="btn-delete" style="margin-left: 15px;">Limpar Todos os Dados</button>
+        </footer>
+    </div>
+
+    <script>
+        // Carregar clientes ao carregar a página
+        document.addEventListener('DOMContentLoaded', function() {
+            loadClients();
+            setupSearch();
+            setupClearAll();
+        });
+        
+        // Função para carregar clientes
+        function loadClients() {
+            const savedClients = JSON.parse(localStorage.getItem('clientesCadastrados')) || [];
+            const container = document.getElementById('clientsContainer');
+            const noClientsDiv = document.getElementById('noClients');
+            const totalClientsSpan = document.getElementById('totalClients');
+            
+            // Atualizar contador
+            totalClientsSpan.textContent = savedClients.length;
+            
+            if (savedClients.length === 0) {
+                container.style.display = 'none';
+                noClientsDiv.style.display = 'block';
+                return;
+            }
+            
+            container.style.display = 'grid';
+            noClientsDiv.style.display = 'none';
+            container.innerHTML = '';
+            
+            // Ordenar clientes por data (mais recente primeiro)
+            savedClients.sort((a, b) => b.id - a.id);
+            
+            savedClients.forEach((client, index) => {
+                const clientCard = createClientCard(client, index);
+                container.appendChild(clientCard);
+            });
+        }
+        
+        // Função para criar card do cliente
+        function createClientCard(client, index) {
+            const card = document.createElement('div');
+            card.className = 'client-card';
+            card.setAttribute('data-client-info', `${client.nome} ${client.email} ${client.cpf}`.toLowerCase());
+            
+            card.innerHTML = `
+                <div class="client-header">
+                    <h3 class="client-name">${client.nome}</h3>
+                    <span class="client-id">ID: ${client.id}</span>
+                </div>
+                
+                <div class="client-content">
+                    <div class="client-info">
+                        <p><strong>E-mail:</strong> ${client.email}</p>
+                        <p><strong>Telefone:</strong> ${client.telefone}</p>
+                        <p><strong>CPF:</strong> ${client.cpf}</p>
+                        <p><strong>Endereço:</strong> ${client.endereco}</p>
+                        <p><strong>Cidade:</strong> ${client.cidade}</p>
+                        <p><strong>CEP:</strong> ${client.cep}</p>
+                        ${client.observacoes ? `<p><strong>Observações:</strong> ${client.observacoes}</p>` : ''}
+                        <p><strong>Cadastrado em:</strong> ${client.dataHora}</p>
+                    </div>
+                    
+                    <div class="client-qr">
+                        <div id="qr-${client.id}"></div>
+                        <p style="margin-top: 10px; font-size: 0.8em; color: #666;">QR Code</p>
+                    </div>
+                </div>
+                
+                <div class="client-actions">
+                    <button class="btn-delete" onclick="deleteClient(${index})">Excluir Cliente</button>
+                </div>
+            `;
+            
+            // Gerar QR code para este cliente
+            setTimeout(() => {
+                generateClientQR(client);
+            }, 100);
+            
+            return card;
+        }
+        
+        // Função para gerar QR code do cliente
+        function generateClientQR(client) {
+            const qrContainer = document.getElementById(`qr-${client.id}`);
+            if (!qrContainer) return;
+            
+            const qrData = `CLIENTE: ${client.nome}\nEMAIL: ${client.email}\nTELEFONE: ${client.telefone}\nCPF: ${client.cpf}\nENDEREÇO: ${client.endereco}\nCIDADE: ${client.cidade}\nCEP: ${client.cep}\nDATA: ${client.dataHora}\nID: ${client.id}`;
+            
+            QRCode.toCanvas(qrData, {
+                width: 150,
+                height: 150,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            }, function (error, canvas) {
+                if (error) {
+                    console.error('Erro ao gerar QR Code:', error);
+                    qrContainer.innerHTML = '<p style="color: #999; font-size: 0.8em;">Erro no QR</p>';
+                } else {
+                    qrContainer.appendChild(canvas);
+                }
+            });
+        }
+        
+        // Função para excluir cliente
+        function deleteClient(index) {
+            if (confirm('Tem certeza que deseja excluir este cliente?')) {
+                let savedClients = JSON.parse(localStorage.getItem('clientesCadastrados')) || [];
+                savedClients.splice(index, 1);
+                localStorage.setItem('clientesCadastrados', JSON.stringify(savedClients));
+                loadClients();
+            }
+        }
+        
+        // Função para configurar busca
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                const clientCards = document.querySelectorAll('.client-card');
+                
+                clientCards.forEach(card => {
+                    const clientInfo = card.getAttribute('data-client-info');
+                    if (clientInfo.includes(searchTerm)) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        }
+        
+        // Função para configurar botão limpar tudo
+        function setupClearAll() {
+            document.getElementById('clearAll').addEventListener('click', function() {
+                if (confirm('ATENÇÃO: Isso irá excluir TODOS os clientes cadastrados. Esta ação não pode ser desfeita. Tem certeza?')) {
+                    localStorage.removeItem('clientesCadastrados');
+                    loadClients();
+                    alert('Todos os dados foram removidos.');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

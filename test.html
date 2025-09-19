@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Site Cesta</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+</head>
+<body>
+    <h1>Teste de Funcionalidade</h1>
+    <div id="test-results"></div>
+    <div id="qr-test"></div>
+    
+    <script>
+        console.log('Iniciando testes...');
+        
+        const results = document.getElementById('test-results');
+        let testResults = [];
+        
+        // Teste 1: Verificar se QRious está carregado
+        if (typeof QRious !== 'undefined') {
+            testResults.push('✅ QRious carregado com sucesso');
+            console.log('QRious disponível:', QRious);
+            
+            // Teste de geração de QR Code
+            try {
+                const qr = new QRious({
+                    element: document.createElement('canvas'),
+                    value: 'Teste QR Code',
+                    size: 200
+                });
+                testResults.push('✅ QR Code gerado com sucesso');
+                document.getElementById('qr-test').appendChild(qr.canvas);
+            } catch (error) {
+                testResults.push('❌ Erro ao gerar QR Code: ' + error.message);
+                console.error('Erro QR:', error);
+            }
+        } else {
+            testResults.push('❌ QRious não carregado');
+            console.error('QRious não está disponível');
+        }
+        
+        // Teste 2: Verificar localStorage
+        try {
+            localStorage.setItem('test', 'valor');
+            const testValue = localStorage.getItem('test');
+            if (testValue === 'valor') {
+                testResults.push('✅ localStorage funcionando');
+                localStorage.removeItem('test');
+            } else {
+                testResults.push('❌ localStorage com problemas');
+            }
+        } catch (error) {
+            testResults.push('❌ Erro no localStorage: ' + error.message);
+            console.error('Erro localStorage:', error);
+        }
+        
+        // Teste 3: Verificar DOM
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            testResults.push('✅ DOM carregado');
+        } else {
+            testResults.push('❌ Problemas com DOM');
+        }
+        
+        // Exibir resultados
+        results.innerHTML = '<h2>Resultados dos Testes:</h2><ul>' + 
+            testResults.map(result => '<li>' + result + '</li>').join('') + 
+            '</ul>';
+            
+        console.log('Testes concluídos:', testResults);
+    </script>
+</body>
+</html>
